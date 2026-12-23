@@ -1,0 +1,37 @@
+
+name: Build ShortsMix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: App/ShortsMix
+        run: xcodegen generate
+
+      - name: Build app
+        working-directory: App/ShortsMix
+        run: |
+          xcodebuild -project ShortsMix.xcodeproj -scheme ShortsMix -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package IPA
+        working-directory: App/ShortsMix
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/ShortsMix.app Payload/
+          zip -r ShortsMix.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShortsMix-IPA
+          path: App/ShortsMix/ShortsMix.ipa
